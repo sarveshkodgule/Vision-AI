@@ -20,11 +20,14 @@ class DoctorRegistrationTests(unittest.IsolatedAsyncioTestCase):
             otp_code='123456',
             consent_data_processing=True,
             consent_ai_analysis=True,
+            privacy_policy_accepted=True,
+            terms_conditions_accepted=True,
         ) | changes))
 
     async def test_missing_or_demo_configuration_fails_closed_without_consuming_otp(self):
         for configured in ('',):
             with self.subTest(configured=bool(configured)), patch.dict(os.environ, {'HOSPITAL_DOCTOR_CODE': configured}), \
+                    patch('database.mongodb.doctor_invites_collection.find_one_and_update', new_callable=AsyncMock, return_value=None), \
                     patch.object(service, 'verify_otp_code', new_callable=AsyncMock) as otp, \
                     patch.object(service.users_collection, 'insert_one', new_callable=AsyncMock) as insert:
                 with self.assertRaises(HTTPException) as error:
@@ -35,6 +38,7 @@ class DoctorRegistrationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_wrong_code_does_not_consume_otp_or_create_account(self):
         with patch.dict(os.environ, {'HOSPITAL_DOCTOR_CODE': 'test-registration-code-only'}), \
+                patch('database.mongodb.doctor_invites_collection.find_one_and_update', new_callable=AsyncMock, return_value=None), \
                 patch.object(service, 'verify_otp_code', new_callable=AsyncMock) as otp, \
                 patch.object(service.users_collection, 'insert_one', new_callable=AsyncMock) as insert:
             for wrong in (None, '', 'wrong', 'अनधिकृत'):
@@ -46,9 +50,11 @@ class DoctorRegistrationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_valid_doctor_registration_requires_otp_and_stores_no_codes(self):
         with patch.dict(os.environ, {'HOSPITAL_DOCTOR_CODE': 'test-registration-code-only'}), \
+                patch('database.mongodb.doctor_invites_collection.find_one_and_update', new_callable=AsyncMock, return_value=None), \
                 patch.object(service.users_collection, 'find_one', new_callable=AsyncMock, return_value=None), \
                 patch.object(service, 'verify_otp_code', new_callable=AsyncMock) as otp, \
-                patch.object(service.users_collection, 'insert_one', new_callable=AsyncMock, return_value=SimpleNamespace(inserted_id=ObjectId())) as insert:
+                patch.object(service.users_collection, 'insert_one', new_callable=AsyncMock, return_value=SimpleNamespace(inserted_id=ObjectId())) as insert, \
+                patch.object(service.consent_records_collection, 'insert_many', new_callable=AsyncMock):
             result = await service.create_user(self.payload())
             otp.assert_awaited_once_with('doctor@example.com', '123456')
             self.assertEqual(result['role'], 'doctor')
@@ -59,6 +65,7 @@ class DoctorRegistrationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_bad_otp_prevents_registration_even_with_valid_hospital_code(self):
         with patch.dict(os.environ, {'HOSPITAL_DOCTOR_CODE': 'test-registration-code-only'}), \
+                patch('database.mongodb.doctor_invites_collection.find_one_and_update', new_callable=AsyncMock, return_value=None), \
                 patch.object(service.users_collection, 'find_one', new_callable=AsyncMock, return_value=None), \
                 patch.object(service, 'verify_otp_code', new_callable=AsyncMock, side_effect=HTTPException(400, 'Invalid verification code')), \
                 patch.object(service.users_collection, 'insert_one', new_callable=AsyncMock) as insert:
@@ -70,17 +77,22 @@ class DoctorRegistrationTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ, {'HOSPITAL_DOCTOR_CODE': ''}), \
                 patch.object(service.users_collection, 'find_one', new_callable=AsyncMock, return_value=None), \
                 patch.object(service, 'verify_otp_code', new_callable=AsyncMock), \
-                patch.object(service.users_collection, 'insert_one', new_callable=AsyncMock, return_value=SimpleNamespace(inserted_id=ObjectId())):
+                patch.object(service.users_collection, 'insert_one', new_callable=AsyncMock, return_value=SimpleNamespace(inserted_id=ObjectId())), \
+                patch.object(service.consent_records_collection, 'insert_many', new_callable=AsyncMock):
             self.assertEqual((await service.create_user(self.payload(role='patient', doctor_passcode=None)))['role'], 'patient')
 
     async def test_doctor_login_uses_personal_password_without_registration_code(self):
         account = dict(_id=ObjectId(), email='doctor@example.com', role='doctor', password=service.get_password_hash('personal-password'))
         with patch.dict(os.environ, {'HOSPITAL_DOCTOR_CODE': ''}), \
                 patch.object(service.users_collection, 'find_one', new_callable=AsyncMock, return_value=account), \
+                patch.object(service, 'generate_and_save_otp', new_callable=AsyncMock, return_value='123456'), \
+                patch.object(service, 'verify_otp_code', new_callable=AsyncMock), \
                 patch('database.mongodb.audit_logs_collection.count_documents', new_callable=AsyncMock, return_value=0), \
                 patch('database.mongodb.audit_logs_collection.insert_one', new_callable=AsyncMock), \
                 patch('database.mongodb.audit_logs_collection.delete_many', new_callable=AsyncMock):
-            data = await service.authenticate_user(account['email'], 'personal-password')
+            challenge = await service.authenticate_user(account['email'], 'personal-password')
+            self.assertTrue(challenge['mfa_required'])
+            data = await service.authenticate_user(account['email'], 'personal-password', otp_code='123456')
             self.assertEqual(data['user']['role'], 'doctor')
             self.assertTrue(data['access_token'])
             with self.assertRaises(HTTPException):

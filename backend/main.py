@@ -62,9 +62,22 @@ def _record_local_request(client_ip: str, now: float) -> None:
     request_history[client_ip].append(now)
 
 
+def _get_client_ip(request: Request) -> str:
+    """Resolve real client IP behind reverse proxies (Render, Railway, Nginx, Cloudflare)."""
+    forwarded_for = request.headers.get("X-Forwarded-For", "").strip()
+    if forwarded_for:
+        first_ip = forwarded_for.split(",")[0].strip()
+        if first_ip:
+            return first_ip
+    real_ip = request.headers.get("X-Real-IP", "").strip()
+    if real_ip:
+        return real_ip
+    return request.client.host if request.client else "unknown"
+
+
 @app.middleware("http")
 async def rate_limiting_middleware(request: Request, call_next):
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _get_client_ip(request)
     now = time.time()
     blocked = False
     try:
@@ -170,7 +183,7 @@ async def audit_log_middleware(request: Request, call_next):
     start = time.time()
     response = await call_next(request)
     duration_ms = round((time.time() - start) * 1000, 1)
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _get_client_ip(request)
     # Only log sensitive clinical and auth routes
     sensitive_prefixes = ("/auth/", "/doctor/", "/patient/", "/chatbot/")
     if any(request.url.path.startswith(p) for p in sensitive_prefixes):

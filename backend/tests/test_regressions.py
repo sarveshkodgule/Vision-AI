@@ -55,14 +55,14 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.client.get("/auth/profile", headers={"Authorization": f"Bearer {token}"}).status_code, 401)
 
     def test_password_login_and_google_only_account(self):
-        user = {"_id": ObjectId(), "email": "test@example.com", "role": "doctor", "password": get_password_hash("secret")}
+        user = {"_id": ObjectId(), "email": "test@example.com", "role": "patient", "password": get_password_hash("secret")}
         with patch.object(auth_service.users_collection, 'find_one', new_callable=AsyncMock, return_value=user), \
              patch("database.mongodb.audit_logs_collection.count_documents", new_callable=AsyncMock, return_value=0), \
              patch("database.mongodb.audit_logs_collection.insert_one", new_callable=AsyncMock), \
              patch("database.mongodb.audit_logs_collection.delete_many", new_callable=AsyncMock):
             response = self.client.post('/auth/login', data={'username': user['email'], 'password': 'secret'})
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.json()['data']['user']['role'], 'doctor')
+            self.assertEqual(response.json()['data']['user']['role'], 'patient')
             self.assertEqual(self.client.post('/auth/login', data={'username': user['email'], 'password': 'wrong'}).status_code, 400)
             user.pop('password')
             self.assertEqual(self.client.post('/auth/login', data={'username': user['email'], 'password': 'secret'}).status_code, 400)
@@ -174,7 +174,7 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_pdf_uses_patient_record(self):
         patient_id = str(ObjectId())
-        with patch.object(doctor_service.reports_collection, "find_one", new_callable=AsyncMock, return_value={"severity": "Low"}), patch.object(doctor_service.patients_collection, "find_one", new_callable=AsyncMock, return_value={"name": "Test Patient"}) as find, patch.object(pdf_service, "generate_pdf_report", return_value="test.pdf") as generate:
+        with patch.object(doctor_service.reports_collection, "find_one", new_callable=AsyncMock, return_value={"severity": "Low"}), patch.object(doctor_service.patients_collection, "find_one", new_callable=AsyncMock, return_value={"name": "Test Patient"}) as find, patch.object(doctor_service.clinical_data_collection, "find_one", new_callable=AsyncMock, return_value=None), patch.object(pdf_service, "generate_pdf_report", return_value="test.pdf") as generate:
             self.assertEqual(await doctor_service.create_pdf_report(patient_id), "test.pdf")
             find.assert_awaited_once()
             self.assertEqual(generate.call_args.args[0]["name"], "Test Patient")

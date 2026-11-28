@@ -64,11 +64,20 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# Allow calls from the main backend (127.0.0.1:8000) and frontend dev server
+# Allow calls from the main backend (127.0.0.1:8000), frontend dev server, and configured origins
+_allowed_origins = [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+_custom_origins = os.getenv("ALLOWED_ORIGINS", "")
+if _custom_origins:
+    _allowed_origins.extend([o.strip() for o in _custom_origins.split(",") if o.strip()])
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:8000", "http://localhost:8000",
-                   "http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=_allowed_origins,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )

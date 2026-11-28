@@ -5,7 +5,10 @@ const DEFAULT_IDLE_MS = 15 * 60 * 1000; // 15 minutes of inactivity
 export default function useIdleTimeout(onTimeout, timeoutMs = DEFAULT_IDLE_MS) {
   const timerRef = useRef(null);
   const callbackRef = useRef(onTimeout);
-  callbackRef.current = onTimeout;
+
+  useEffect(() => {
+    callbackRef.current = onTimeout;
+  }, [onTimeout]);
 
   useEffect(() => {
     const reset = () => {

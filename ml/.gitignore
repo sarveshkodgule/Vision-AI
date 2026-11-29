@@ -1,6 +1,8 @@
 # Large model artifacts — share out-of-band (Google Drive / OneDrive)
 checkpoints/*.pth
 checkpoints/*.onnx
+!checkpoints/palm_efficientnet_b0.onnx
+!checkpoints/best_overall.pth
 checkpoints/*.extracted_backup_*/
 
 # Dataset — too large for git

@@ -37,6 +37,7 @@ backend/**/__pycache__/
 
 # Local documentation, reports, and verification artifacts
 *.md
+!README.md
 !backend/README.md
 !ml/README.md
 *.pdf

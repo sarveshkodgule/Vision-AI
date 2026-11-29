@@ -85,17 +85,31 @@ app.add_middleware(
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
+@app.get("/")
+async def root():
+    return {
+        "status": "ok",
+        "service": "PALM Myopia Prediction Service",
+        "health": "/health",
+    }
+
+
 @app.get("/health")
 async def health():
     """Liveness check — confirms the ONNX model can be loaded and reports Grad-CAM++ status."""
     try:
         await run_in_threadpool(predictor._get_session)
         gradcam_status = "ok"
+        gradcam_error = None
         try:
             gradcam.require_ready()
-        except FileNotFoundError:
+        except FileNotFoundError as exc:
             gradcam_status = "unavailable"
-        return {"status": "ok", "model": "palm_efficientnet_b0.onnx", "gradcam": gradcam_status}
+            gradcam_error = str(exc)
+        payload = {"status": "ok", "model": "palm_efficientnet_b0.onnx", "gradcam": gradcam_status}
+        if gradcam_error:
+            payload["gradcam_error"] = gradcam_error
+        return payload
     except FileNotFoundError as e:
         return JSONResponse(
             status_code=503,

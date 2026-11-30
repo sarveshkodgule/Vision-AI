@@ -293,8 +293,9 @@ async def readiness():
     except Exception:
         logger.warning("Readiness database check failed", exc_info=True)
     try:
-        async with httpx.AsyncClient(timeout=2.0) as client:
-            response = await client.get(f"{os.getenv('PALM_SERVICE_URL', 'http://127.0.0.1:8001')}/health")
+        palm_url = os.getenv('PALM_SERVICE_URL', 'http://127.0.0.1:8001').strip().rstrip('/')
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(f"{palm_url}/health")
             if response.is_success:
                 checks["palm_service"] = "ok"
     except Exception:

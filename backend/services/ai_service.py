@@ -21,7 +21,7 @@ MODELS_DIR = Path(__file__).parent.parent / "models"
 # The trained model runs as a separate FastAPI service on port 8001.
 # Start it with:  uvicorn ml.inference_service.main:app --port 8001
 
-PALM_SERVICE_URL = os.getenv("PALM_SERVICE_URL", "http://127.0.0.1:8001")
+PALM_SERVICE_URL = os.getenv("PALM_SERVICE_URL", "http://127.0.0.1:8001").strip().rstrip("/")
 PALM_MODEL_VERSION = os.getenv("PALM_MODEL_VERSION", "palm-efficientnet-b0-v1")
 PALM_REVIEW_THRESHOLD = float(os.getenv("PALM_REVIEW_THRESHOLD", "0.80"))
 
@@ -44,7 +44,7 @@ async def predict_fundus_palm(image_bytes: bytes) -> dict:
         }
 
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=90.0) as client:
             response = await client.post(
                 f"{PALM_SERVICE_URL}/predict",
                 files={"file": ("fundus.jpg", image_bytes, "image/jpeg")},

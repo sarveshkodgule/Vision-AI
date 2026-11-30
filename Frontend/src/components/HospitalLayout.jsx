@@ -34,7 +34,7 @@ export default function HospitalLayout({ children }) {
         <HospitalBrand />
         <button ref={menuButton} className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? t('Close navigation', 'मेनू बंद करा') : t('Open navigation', 'मेनू उघडा')} aria-expanded={menuOpen} aria-controls="hospital-navigation">{menuOpen ? <X /> : <Menu />}</button>
         <nav id="hospital-navigation" className={menuOpen ? 'is-open' : ''} aria-label="Main navigation" onClick={() => setMenuOpen(false)}>
-          <NavLink to="/" end>{t('Home', 'मुख्य पान')}</NavLink><NavLink to="/about">{t('Our hospital', 'आमच्याबद्दल')}</NavLink><a href="/#care">{t('Eye care', 'डोळ्यांची काळजी')}</a><NavLink to="/contact">{t('Plan your visit', 'भेट देण्यापूर्वी')}</NavLink><Link className="hospital-button button-small" to={portal}>{t('Patient & doctor portal', 'रुग्ण आणि डॉक्टर लॉग इन')} <ArrowUpRight size={16} /></Link>
+          <NavLink to="/" end>{t('Home', 'मुख्य पान')}</NavLink><NavLink to="/about">{t('Our hospital', 'आमच्याबद्दल')}</NavLink><a href="/#care">{t('Eye care', 'डोळ्यांची काळजी')}</a><NavLink to="/contact">{t('Plan your visit', 'भेट देण्यापूर्वी')}</NavLink><Link className="hospital-button button-small" to={portal}>{t('Vision AI', 'Vision AI')} <ArrowUpRight size={16} /></Link>
         </nav>
       </div>
     </header>

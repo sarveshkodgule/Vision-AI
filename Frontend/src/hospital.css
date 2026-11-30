@@ -258,7 +258,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color:transparent; }
 .footer-grid h3 { font-size:12px; font-weight:600; margin-bottom:18px; }
 .footer-grid > div > a:not(.hospital-brand) { display:flex; align-items:center; gap:10px; font-size:12px; margin-block:13px; }
 .footer-caption { color:#c2d1e3!important; font-size:10px!important; }
-.footer-bottom { display:flex; justify-content:space-between; gap:25px; border-top:1px solid #ffffff20; padding-block:20px; font-size:9px; color:#c2d1e3; }
+.footer-bottom { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px 25px; border-top:1px solid #ffffff20; padding:20px 0 88px; font-size:10px; color:#c2d1e3; }
 .page-intro { padding-block:70px 55px; }
 .page-intro > p:last-child { max-width:560px; margin-top:24px; color:var(--hospital-muted); font-size:16px; }
 .about-intro { display:grid; grid-template-columns:1fr 1.2fr; gap:75px; align-items:center; }

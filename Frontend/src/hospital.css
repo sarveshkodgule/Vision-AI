@@ -712,3 +712,20 @@ html[lang=mr] p,html[lang=mr] label,html[lang=mr] button { line-height:1.7; }
   .clinical-shell, main { background:#ffffff !important; padding:0 !important; }
   .clinical-card { box-shadow:none !important; break-inside:avoid; }
 }
+.portal-cards-section { padding-bottom:10px; }
+.portal-cards-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:24px; }
+.portal-role-card { border-color:#d5e0ed; transition:border-color .18s, box-shadow .18s; }
+.portal-role-card:hover { border-color:#97acc3; box-shadow:0 12px 30px rgba(23,54,93,.06); }
+.project-info-section { margin-bottom:64px; }
+.project-info-card { background:#f8fafc; border:1px solid #d5e0ed; border-radius:12px; padding:28px 34px; display:grid; gap:12px; }
+.project-info-header { display:flex; align-items:flex-start; gap:12px; color:#254e7a; }
+.project-info-header svg { flex-shrink:0; margin-top:4px; }
+.project-info-header .eyebrow { margin-bottom:4px; }
+.project-info-header h2 { font-size:22px; color:#101f35; letter-spacing:-.02em; }
+.project-info-disclosure { font-size:14px; color:#24354b; line-height:1.65; max-width:860px; }
+.project-info-disclaimer { font-size:12.5px; color:#53657b; line-height:1.6; max-width:860px; border-top:1px solid #e2e8f0; padding-top:12px; }
+@media(max-width:780px) {
+  .portal-cards-grid { grid-template-columns:1fr; }
+  .project-info-section { margin-bottom:42px; }
+  .project-info-card { padding:22px; }
+}

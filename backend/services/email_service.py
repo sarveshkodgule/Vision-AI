@@ -179,10 +179,17 @@ def _send_via_google_webhook(message: EmailMessage, webhook_url: str, webhook_se
     }
     response = httpx.post(webhook_url, json=payload, follow_redirects=True, timeout=25.0)
     if response.status_code >= 400:
+        logger.warning("Google mail webhook failed with HTTP %s", response.status_code)
         raise RuntimeError(f"Google mail webhook error ({response.status_code})")
-    data = response.json()
+    try:
+        data = response.json()
+    except ValueError:
+        logger.warning("Google mail webhook returned non-JSON (HTTP %s); check Apps Script authorization and 'Anyone' access", response.status_code)
+        raise RuntimeError("Google mail webhook returned HTML instead of JSON")
     if not isinstance(data, dict) or not data.get("ok"):
-        raise RuntimeError(data.get("error", "Google mail webhook rejected request") if isinstance(data, dict) else "Invalid webhook response")
+        err = data.get("error", "Google mail webhook rejected request") if isinstance(data, dict) else "Invalid webhook response"
+        logger.warning("Google mail webhook rejected request: %s", err)
+        raise RuntimeError(err)
 
 
 def _send_message(message):

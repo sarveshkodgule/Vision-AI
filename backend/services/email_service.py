@@ -1,14 +1,18 @@
 """Hospital-branded transactional mail. Success means SMTP acceptance, not inbox delivery."""
+import base64
 import logging
 import os
 import re
+import base64
+import httpx
 import smtplib
 import ssl
 from email.message import EmailMessage
-from email.utils import formataddr, formatdate, make_msgid
+from email.utils import formataddr, formatdate, make_msgid, parseaddr, parseaddr
 from html import escape
 from pathlib import Path
 
+import httpx
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False)
@@ -16,6 +20,13 @@ SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_EMAIL = os.getenv("SMTP_EMAIL", "").strip()
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").strip()
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+BREVO_SENDER_EMAIL = os.getenv("BREVO_SENDER_EMAIL", "").strip()
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+BREVO_SENDER_EMAIL = os.getenv("BREVO_SENDER_EMAIL", "").strip()
+BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
+GOOGLE_MAIL_WEBHOOK_URL = os.getenv("GOOGLE_MAIL_WEBHOOK_URL", "").strip()
+GOOGLE_MAIL_WEBHOOK_SECRET = os.getenv("GOOGLE_MAIL_WEBHOOK_SECRET", "").strip()
 HOSPITAL_NAME = "Shri Sarveshwar Netralaya"
 HOSPITAL_DEPT = "Department of Ophthalmology & Clinical Myopia Screening"
 HOSPITAL_PHONE = "+91 98819 36866"
@@ -73,7 +84,117 @@ def _message(recipient, subject, text, html):
     return message
 
 
+def _send_via_brevo(message: EmailMessage):
+    sender_email = BREVO_SENDER_EMAIL or SMTP_EMAIL
+    if not sender_email:
+        raise RuntimeError("Sender email is not configured for Brevo")
+    _, to_email = parseaddr(message["To"])
+    text_part = message.get_body(preferencelist=("plain",))
+    html_part = message.get_body(preferencelist=("html",))
+    payload = {
+        "sender": {"name": f"{HOSPITAL_NAME} | Vision AI", "email": sender_email},
+        "to": [{"email": to_email or message["To"]}],
+        "subject": message["Subject"],
+        "textContent": text_part.get_content() if text_part else "",
+        "htmlContent": html_part.get_content() if html_part else "",
+    }
+    attachments = []
+    for part in message.iter_attachments():
+        raw = part.get_payload(decode=True)
+        if raw:
+            attachments.append({
+                "name": part.get_filename() or "report.pdf",
+                "content": base64.b64encode(raw).decode("ascii"),
+            })
+    if attachments:
+        payload["attachment"] = attachments
+
+    response = httpx.post(
+        BREVO_API_URL,
+        headers={"api-key": BREVO_API_KEY, "Content-Type": "application/json", "Accept": "application/json"},
+        json=payload,
+        timeout=20.0,
+    )
+    if response.status_code >= 400:
+        raise RuntimeError(f"Brevo API error ({response.status_code})")
+
+
+def _send_via_brevo(message: EmailMessage, api_key: str) -> None:
+    sender_email = BREVO_SENDER_EMAIL or os.getenv("BREVO_SENDER_EMAIL", "").strip() or SMTP_EMAIL or parseaddr(message.get("From", ""))[1]
+    if not sender_email:
+        raise RuntimeError("BREVO_SENDER_EMAIL or SMTP_EMAIL must be configured")
+    recipient_email = parseaddr(message.get("To", ""))[1] or str(message.get("To", "")).strip()
+    plain_part = message.get_body(preferencelist=("plain",))
+    html_part = message.get_body(preferencelist=("html",))
+    payload = {
+        "sender": {"name": f"{HOSPITAL_NAME} | Vision AI", "email": sender_email},
+        "to": [{"email": recipient_email}],
+        "subject": str(message.get("Subject", "")),
+        "textContent": plain_part.get_content() if plain_part else "",
+        "htmlContent": html_part.get_content() if html_part else "",
+    }
+    attachments = []
+    for part in message.iter_attachments():
+        raw = part.get_payload(decode=True)
+        if raw:
+            attachments.append({
+                "name": part.get_filename() or "attachment.pdf",
+                "content": base64.b64encode(raw).decode("ascii"),
+            })
+    if attachments:
+        payload["attachment"] = attachments
+    response = httpx.post(
+        "https://api.brevo.com/v3/smtp/email",
+        headers={"api-key": api_key, "Content-Type": "application/json"},
+        json=payload,
+        timeout=20.0,
+    )
+    if response.status_code >= 400:
+        raise RuntimeError(f"Brevo API error ({response.status_code})")
+
+
+def _send_via_google_webhook(message: EmailMessage, webhook_url: str, webhook_secret: str) -> None:
+    if not webhook_secret:
+        raise RuntimeError("GOOGLE_MAIL_WEBHOOK_SECRET must be set when using GOOGLE_MAIL_WEBHOOK_URL")
+    recipient_email = parseaddr(message.get("To", ""))[1] or str(message.get("To", "")).strip()
+    plain_part = message.get_body(preferencelist=("plain",))
+    html_part = message.get_body(preferencelist=("html",))
+    attachments = []
+    for part in message.iter_attachments():
+        raw = part.get_payload(decode=True)
+        if raw:
+            attachments.append({
+                "filename": part.get_filename() or "report.pdf",
+                "mimeType": part.get_content_type() or "application/pdf",
+                "contentBase64": base64.b64encode(raw).decode("ascii"),
+            })
+    payload = {
+        "secret": webhook_secret,
+        "to": recipient_email,
+        "subject": message.get("Subject", ""),
+        "name": f"{HOSPITAL_NAME} | Vision AI",
+        "text": plain_part.get_content() if plain_part else "",
+        "html": html_part.get_content() if html_part else "",
+        "attachments": attachments,
+    }
+    response = httpx.post(webhook_url, json=payload, follow_redirects=True, timeout=25.0)
+    if response.status_code >= 400:
+        raise RuntimeError(f"Google mail webhook error ({response.status_code})")
+    data = response.json()
+    if not isinstance(data, dict) or not data.get("ok"):
+        raise RuntimeError(data.get("error", "Google mail webhook rejected request") if isinstance(data, dict) else "Invalid webhook response")
+
+
 def _send_message(message):
+    google_url = GOOGLE_MAIL_WEBHOOK_URL or os.getenv("GOOGLE_MAIL_WEBHOOK_URL", "").strip()
+    if google_url:
+        google_secret = GOOGLE_MAIL_WEBHOOK_SECRET or os.getenv("GOOGLE_MAIL_WEBHOOK_SECRET", "").strip()
+        _send_via_google_webhook(message, google_url, google_secret)
+        return
+    brevo_key = BREVO_API_KEY or os.getenv("BREVO_API_KEY", "").strip()
+    if brevo_key:
+        _send_via_brevo(message, brevo_key)
+        return
     if not SMTP_EMAIL or not SMTP_PASSWORD:
         raise RuntimeError("SMTP is not configured")
     context = ssl.create_default_context()

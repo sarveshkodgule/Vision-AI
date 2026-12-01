@@ -385,7 +385,7 @@ export default function PatientDashboard() {
   return (
     <div className="care-workspace clinical-shell flex flex-col relative pb-20">
       <a href="#patient-main" className="skip-link">Skip to content</a>
-      <nav className="patient-hospital-nav bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-40" aria-label={t('Patient portal navigation')}>
+      <nav className="patient-hospital-nav bg-white border-b border-slate-200 px-3 sm:px-6 py-3 sm:py-3.5 flex items-center justify-between gap-2 sticky top-0 z-40" aria-label={t('Patient portal navigation')}>
         <div className="flex items-center space-x-4">
           <HospitalBrand compact />
           <h1 className="hidden lg:block text-sm font-semibold text-slate-600 border-l border-slate-200 pl-4">{t('Patient portal')}</h1>
@@ -600,7 +600,7 @@ export default function PatientDashboard() {
                               </div>
                               <span className={riskBadgeClass(hist.risk_level)}>{hist.risk_level} {t('Risk')}</span>
                             </div>
-                            <div className="text-xs text-slate-600 grid grid-cols-3 gap-2 ui-tabular">
+                            <div className="text-xs text-slate-600 grid grid-cols-1 sm:grid-cols-3 gap-2 ui-tabular">
                               <div className="flex items-center gap-1"><Monitor className="w-3.5 h-3.5 text-slate-400" /> <span><span className="sr-only">{t('Screen time')}: </span>{hist.screen_time}h</span></div>
                               <div className="flex items-center gap-1"><BookOpen className="w-3.5 h-3.5 text-slate-400" /> <span><span className="sr-only">{t('Reading time')}: </span>{hist.reading_time}h</span></div>
                               <div className="flex items-center gap-1"><Sun className="w-3.5 h-3.5 text-slate-400" /> <span><span className="sr-only">{t('Outdoor activity')}: </span>{hist.outdoor_activity}h</span></div>
@@ -750,7 +750,7 @@ export default function PatientDashboard() {
                         <label htmlFor="patient-name" className="clinical-label">{t('Full Name')}</label>
                         <input id="patient-name" type="text" required className="clinical-input" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder={t('Enter your full name')} />
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label htmlFor="patient-age" className="clinical-label">{t('Age')}</label>
                           <input id="patient-age" type="number" required min="1" max="120" className="clinical-input ui-tabular" value={formData.age} onChange={(e) => setFormData({ ...formData, age: e.target.value })} placeholder="e.g. 24" />
@@ -784,7 +784,7 @@ export default function PatientDashboard() {
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label htmlFor="screen-hours" className="clinical-label">{t('Screen Time (hrs)')}</label>
                           <input id="screen-hours" type="number" required min="0" max="24" step="0.5" className="clinical-input ui-tabular" value={formData.screenTime} onChange={(e) => setFormData({ ...formData, screenTime: e.target.value })} />
@@ -794,7 +794,7 @@ export default function PatientDashboard() {
                           <input id="reading-hours" type="number" required min="0" max="24" step="0.5" className="clinical-input ui-tabular" value={formData.readingTime} onChange={(e) => setFormData({ ...formData, readingTime: e.target.value })} />
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label htmlFor="work-hours" className="clinical-label">{t('Work/Study (hrs)')}</label>
                           <input id="work-hours" type="number" required min="0" max="24" step="0.5" className="clinical-input ui-tabular" value={formData.workHours} onChange={(e) => setFormData({ ...formData, workHours: e.target.value })} />
@@ -804,7 +804,7 @@ export default function PatientDashboard() {
                           <input id="sleep-hours" type="number" required min="0" max="24" step="0.5" className="clinical-input ui-tabular" value={formData.sleepHours} onChange={(e) => setFormData({ ...formData, sleepHours: e.target.value })} />
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label htmlFor="outdoor-hours" className="clinical-label">{t('Outdoor Time (hrs)')}</label>
                           <input id="outdoor-hours" type="number" required min="0" max="24" step="0.5" className="clinical-input ui-tabular" value={formData.outdoorActivity} onChange={(e) => setFormData({ ...formData, outdoorActivity: e.target.value })} />
@@ -916,10 +916,10 @@ export default function PatientDashboard() {
       {showOnboarding && <OnboardingFlow name={profile.name === 'Loading...' ? '' : profile.name} onComplete={() => setShowOnboarding(false)} />}
 
       {/* Patient Care Assistant */}
-      <div className="patient-chat-widget fixed bottom-6 right-6 z-50 no-print">
+      <div className="patient-chat-widget fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 no-print">
         {isChatOpen && (
           <div
-            className="patient-chat-panel absolute bottom-16 right-0 w-[360px] bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden flex flex-col h-[460px]"
+            className="patient-chat-panel absolute bottom-16 right-0 w-[min(360px,calc(100vw-2rem))] bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden flex flex-col h-[min(460px,calc(100dvh-7rem))]"
             role="dialog"
             aria-label={t('Vision AI Assistant')}
             onKeyDown={(e) => {

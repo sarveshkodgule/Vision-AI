@@ -387,7 +387,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color:transparent; }
   .hospital-topbar span { display:none; }
   .hospital-nav { min-height:82px; }
   .hospital-hero { grid-template-columns:1fr; padding-block:35px 30px; gap:30px; }
-  .hospital-site h1 { font-size:54px; }
+  .hospital-site h1 { font-size:clamp(36px, 9.5vw, 50px); }
   .eyebrow { font-size:9px; margin-bottom:18px; }
   .hero-copy h1 { margin-bottom:20px; }
   .hero-description { font-size:14px; margin-bottom:24px; }
@@ -447,7 +447,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color:transparent; }
   .patient-hospital-nav button { font-size:11px; padding-inline:8px; }
 }
 /* Refinements: clearer hierarchy, interactive care paths and comfortable mobile controls. */
-.hospital-site { background-image:linear-gradient(180deg,#ffffff 0,#faf9f7 850px); }
+.hospital-site { background-image:linear-gradient(180deg,#ffffff 0,#faf9f7 850px); overflow-x:hidden; }
 .hospital-header { backdrop-filter:blur(18px); box-shadow:0 4px 20px #142a4506; }
 .hospital-site h1 { text-wrap:balance; }
 .hero-copy { animation:welcome-in .65s ease-out both; }
@@ -680,7 +680,7 @@ html[lang=mr] p,html[lang=mr] label,html[lang=mr] button { line-height:1.7; }
 .chat-topics svg { flex-shrink:0; }
 .chat-footer { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 12px 12px; color:#53657b; font-size:10px; }
 .chat-footer a { display:flex; align-items:center; gap:4px; white-space:nowrap; color:#17365d; }
-@media(max-width:680px) { .hospital-chat { bottom:calc(150px + env(safe-area-inset-bottom)); height:min(540px,calc(100dvh - 180px)); } .care-chat-launcher { padding:6px; } .care-chat-launcher .care-companion { width:44px; height:44px; } }
+@media(max-width:680px) { .hospital-chat { bottom:calc(150px + env(safe-area-inset-bottom)); height:min(540px,calc(100dvh - 180px)); } .care-chat-launcher { bottom:calc(83px + env(safe-area-inset-bottom)); right:14px; padding:6px; } .care-chat-launcher .care-companion { width:44px; height:44px; } .landing-utility { flex-wrap:wrap; gap:10px; } }
 @media(prefers-reduced-motion:reduce) { .care-chat-launcher { transition:none; } }
 
 /* Unified clinical workspace tokens (Patient & Doctor Portals) */
@@ -728,4 +728,8 @@ html[lang=mr] p,html[lang=mr] label,html[lang=mr] button { line-height:1.7; }
   .portal-cards-grid { grid-template-columns:1fr; }
   .project-info-section { margin-bottom:42px; }
   .project-info-card { padding:22px; }
+}
+@media(max-width:680px) {
+  .hospital-site { overflow-x:clip; }
+  .footer-bottom { padding-bottom:150px; }
 }
